@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIA Mastery - Flashcards Pro</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --glass: rgba(255, 255, 255, 0.05);
+            --text-main: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 2.2rem; margin-bottom: 5px; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Progress Bar */
+        .progress-container { width: 100%; max-width: 500px; margin-bottom: 20px; }
+        .progress-bar { height: 8px; background: var(--glass); border-radius: 10px; overflow: hidden; }
+        #progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.3s ease; }
+
+        /* Card Styles */
+        .card-container {
+            width: 100%;
+            max-width: 550px;
+            height: 350px;
+            perspective: 1000px;
+            position: relative;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .card.is-flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            box-sizing: border-box;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            background: var(--glass);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-front { color: #fff; }
+        .card-back { 
+            background: rgba(99, 102, 241, 0.15); 
+            transform: rotateY(180deg); 
+            text-align: left;
+            align-items: flex-start;
+        }
+
+        .tag {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 5px 12px;
+            background: var(--primary);
+            font-size: 0.7rem;
+            border-radius: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .question { font-size: 1.4rem; text-align: center; line-height: 1.4; }
+        .answer { font-size: 1.05rem; line-height: 1.6; color: #cbd5e1; }
+
+        /* Controls */
+        .controls {
+            margin-top: 40px;
+            display: flex;
+            gap: 20px;
+        }
+
+        button {
+            padding: 12px 25px;
+            border-radius: 12px;
+            border: none;
+            background: var(--glass);
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: 600;
+        }
+
+        button:hover { background: var(--primary); transform: translateY(-2px); }
+        button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        strong { color: #818cf8; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>SIA Mastery Pro</h1>
+        <p>Modelado de Realidad & Calidad de Información</p>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+
+    <div class="card-container">
+        <div class="card" id="card">
+            <div class="card-face card-front">
+                <span class="tag" id="category-tag">CARGANDO...</span>
+                <p class="question" id="question-text"></p>
+                <small style="margin-top: 20px; opacity: 0.5;"><i class="fas fa-sync-alt"></i> Click para girar</small>
+            </div>
+            <div class="card-face card-back">
+                <p class="answer" id="answer-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="prevBtn"><i class="fas fa-chevron-left"></i> Anterior</button>
+        <button id="nextBtn">Siguiente <i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        const flashcards = [
+            { cat: "ESTRATEGIA", q: "¿Por qué el software es una 'respuesta estratégica' hoy?", a: "Porque las organizaciones operan en un entorno de <strong>cambio constante</strong> impulsado por la digitalización, donde los sistemas modelan la realidad para reducir la incertidumbre." },
+            { cat: "CALIDAD", q: "¿En qué consiste la 'Dimensión de la Verdad'?", a: "Se refiere a la <strong>Precisión</strong>: la concordancia exacta entre el mundo real y el registro digital. Sin ella, el sistema pierde autoridad oficial." },
+            { cat: "CALIDAD", q: "¿Qué define a la 'Dimensión del Tiempo'?", a: "La <strong>Oportunidad</strong>: la información tiene un periodo de vida útil. Si llega después de la necesidad (ej. cierre de actas), pierde su valor para la acción." },
+            { cat: "CALIDAD", q: "¿Qué es la 'Dimensión del Valor'?", a: "Es la <strong>Relevancia</strong>: la capacidad de filtrar lo accesorio y entregar solo lo esencial al receptor para evitar la 'infoxicación'." },
+            { cat: "CONCEPTOS", q: "Explica la jerarquía: Dato -> Información -> Conocimiento", a: "<strong>Dato:</strong> Materia prima aislada (7.5).<br><strong>Información:</strong> Datos + Contexto (Alumno X sacó 7.5).<br><strong>Conocimiento:</strong> Información + Patrones (Tendencia de aprobación)." },
+            { cat: "ORGANIZACIÓN", q: "¿Qué caracteriza a una 'Empresa Digital'?", a: "Aquella donde los procesos de negocio, relaciones con clientes y gestión de activos se apoyan totalmente en <strong>redes digitales</strong> y flujos de datos en tiempo real." },
+            
+   { cat: "DEFINICIÓN", 
+   
+    q: "¿Cuál es la diferencia entre Software y Sistema de Información?", 
+    a: "El <strong>Software</strong> es solo el programa. El <strong>SI</strong> es un sistema socio-técnico más amplio que incluye personas, procesos, infraestructura y datos." 
+},
+{ 
+    cat: "OPERACIÓN", 
+    q: "¿Cuáles son las 4 actividades de un SI?", 
+    a: "1. <strong>Entrada</strong> (captura), 2. <strong>Procesamiento</strong> (transforma), 3. <strong>Salida</strong> (distribuye) y 4. <strong>Retroalimentación</strong> (corrige)." 
+},
+{ 
+    cat: "DESARROLLO", 
+    q: "¿Por qué el SI es clave en el análisis de requisitos?", 
+    a: "Porque permite identificar qué datos gestionar y qué procesos apoyar antes de escribir código, asegurando que el software responda a <strong>necesidades reales</strong>." 
+}
+        ];
+
+        let currentIndex = 0;
+        const card = document.getElementById('card');
+        const qText = document.getElementById('question-text');
+        const aText = document.getElementById('answer-text');
+        const catTag = document.getElementById('category-tag');
+        const progressFill = document.getElementById('progress-fill');
+
+        function updateCard() {
+            card.classList.remove('is-flipped');
+            setTimeout(() => {
+                const item = flashcards[currentIndex];
+                qText.innerHTML = item.q;
+                aText.innerHTML = item.a;
+                catTag.innerText = item.cat;
+                
+                // Update Progress
+                const progress = ((currentIndex + 1) / flashcards.length) * 100;
+                progressFill.style.width = `${progress}%`;
+
+                // Update Buttons
+                document.getElementById('prevBtn').disabled = currentIndex === 0;
+                document.getElementById('nextBtn').disabled = currentIndex === flashcards.length - 1;
+            }, 150);
+        }
+
+        card.addEventListener('click', () => card.classList.toggle('is-flipped'));
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateCard();
+            }
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        });
+
+        // Initialize
+        updateCard();
+    </script>
+</body>
+</html>
